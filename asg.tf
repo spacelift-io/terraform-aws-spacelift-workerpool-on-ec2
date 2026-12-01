@@ -7,8 +7,17 @@ locals {
   # the versioned self-hosted path on the downloads CDN.
   selfhosted = local.launcher_s3_uri != "" || local.launcher_version != ""
 
+  # Shared by both user-data templates. The self-hosted template copies this into
+  # run-launcher.sh through a quoted heredoc, so dollar signs must stay literal.
+  custom_user_data = join("\n", [
+    local.worker_comms_configuration,
+    local.secure_env_vars,
+    local.env_vars_secret_arn_exports,
+    var.configuration,
+  ])
+
   selfhosted_user_data = templatefile("${path.module}/user_data/selfhosted.tftpl", {
-    custom_user_data               = join("\n", [local.worker_comms_configuration, replace(local.secure_env_vars, "$", "\\$"), replace(local.env_vars_secret_arn_exports, "$", "\\$"), var.configuration])
+    custom_user_data               = local.custom_user_data
     pre_launch_user_data           = var.pre_launch_user_data
     run_launcher_as_spacelift_user = var.selfhosted_configuration.run_launcher_as_spacelift_user == null ? true : var.selfhosted_configuration.run_launcher_as_spacelift_user
     launcher_s3_uri                = local.launcher_s3_uri
@@ -32,7 +41,7 @@ locals {
   user_data = local.selfhosted ? local.selfhosted_user_data : local.saas_user_data
 
   saas_user_data = templatefile("${path.module}/user_data/saas.tftpl", {
-    custom_user_data           = join("\n", [local.worker_comms_configuration, local.secure_env_vars, local.env_vars_secret_arn_exports, var.configuration])
+    custom_user_data           = local.custom_user_data
     pre_launch_user_data       = var.pre_launch_user_data
     binaries_download_base_url = local.binaries_download_base_url
     poweroff_delay             = var.poweroff_delay
