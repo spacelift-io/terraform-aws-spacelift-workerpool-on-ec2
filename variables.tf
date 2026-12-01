@@ -225,6 +225,12 @@ variable "lifecycle_hook_timeout" {
   default     = 300
 }
 
+variable "separate_lifecycle_hook" {
+  description = "Create the `DrainWorkerLifecycleHook` as a separate `aws_autoscaling_lifecycle_hook` instead of an initial lifecycle hook on the ASG. Set it to `true` when upgrading from v7.x or earlier with the autoscaler enabled and without `instance_refresh`: the ASG then gets the hook without being replaced. Changing it on an ASG that already has the hook replaces the ASG, so leave it as it is once applied."
+  type        = bool
+  default     = false
+}
+
 variable "min_size" {
   type        = number
   description = "Minimum numbers of workers to spin up"

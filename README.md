@@ -349,6 +349,8 @@ This module includes a lifecycle management feature that ensures graceful termin
 
 To enable lifecycle management, provide the `spacelift_api_credentials` variable and configure the `instance_refresh` variable. See the [BYO SSM and Secrets Manager with Autoscaling and Lifecycle example](./examples/byo-ssm-secretsmanager-with-autoscaling-and-lifecycle/) for a complete configuration.
 
+> ℹ️ The hook is created as an initial lifecycle hook on the ASG. To add it to an existing ASG that has none yet without replacing the ASG, set `separate_lifecycle_hook = true`. See the [v7.x to v8.0 upgrade guide](./docs/upgrade/v7.x-to-v8.0.md).
+
 ## 💰 Spot Instances for Cost Optimization
 
 This module supports AWS Spot Instances, which can provide significant cost savings (up to 90%) compared to On-Demand instances. Spot instances use spare AWS capacity and are ideal for fault-tolerant and flexible workloads.
