@@ -139,6 +139,7 @@ For more examples covering specific use cases, please see the [examples director
 - [Custom S3 package for autoscaler](./examples/autoscaler-custom-s3-package/)
 - [Custom CA bundle for the autoscaler](./examples/autoscaler-ca-bundle/)
 - [Custom EBS throughput for the autoscaler](./examples/autoscaler-custom-ebs-throughput/)
+- [Separate lifecycle hook for the autoscaler](./examples/autoscaler-separate-lifecycle-hook/)
 - [BYO SSM and Secrets Manager](./examples/byo-ssm-secretsmanager-with-autoscaling-and-lifecycle/)
 - [Extra IAM statements](./examples/extra-iam-statements/)
 - [Custom IAM role](./examples/custom-iam-role/)
