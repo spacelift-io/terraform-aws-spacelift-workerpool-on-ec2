@@ -5,6 +5,14 @@ locals {
   autoscaling_enabled                     = var.autoscaling_configuration == null ? false : true
   lifecycle_manager_enabled               = local.autoscaling_enabled || var.instance_refresh != null
   autoscaler_or_lifecycle_manager_enabled = local.autoscaling_enabled || local.lifecycle_manager_enabled
+  drain_worker_lifecycle_hook = local.lifecycle_manager_enabled ? {
+    name                    = "DrainWorkerLifecycleHook"
+    default_result          = "CONTINUE"
+    heartbeat_timeout       = var.lifecycle_hook_timeout
+    lifecycle_transition    = "autoscaling:EC2_INSTANCE_TERMINATING"
+    notification_target_arn = module.lifecycle_manager[0].sqs_arn
+    role_arn                = var.create_iam_role ? aws_iam_role.this[0].arn : data.aws_iam_role.custom[0].arn
+  } : null
   # Null-safe so a missing URL surfaces as the validation_error in checks.tf
   # rather than a template interpolation error here.
   worker_comms_url = var.worker_comms_url == null ? "" : var.worker_comms_url

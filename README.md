@@ -139,6 +139,7 @@ For more examples covering specific use cases, please see the [examples director
 - [Custom S3 package for autoscaler](./examples/autoscaler-custom-s3-package/)
 - [Custom CA bundle for the autoscaler](./examples/autoscaler-ca-bundle/)
 - [Custom EBS throughput for the autoscaler](./examples/autoscaler-custom-ebs-throughput/)
+- [Separate lifecycle hook for the autoscaler](./examples/autoscaler-separate-lifecycle-hook/)
 - [BYO SSM and Secrets Manager](./examples/byo-ssm-secretsmanager-with-autoscaling-and-lifecycle/)
 - [Extra IAM statements](./examples/extra-iam-statements/)
 - [Custom IAM role](./examples/custom-iam-role/)
@@ -348,6 +349,8 @@ This module includes a lifecycle management feature that ensures graceful termin
    - Works specifically for instance refresh operations, not regular scale-in events (which are handled by the autoscaler)
 
 To enable lifecycle management, provide the `spacelift_api_credentials` variable and configure the `instance_refresh` variable. See the [BYO SSM and Secrets Manager with Autoscaling and Lifecycle example](./examples/byo-ssm-secretsmanager-with-autoscaling-and-lifecycle/) for a complete configuration.
+
+> ℹ️ The hook is created as an initial lifecycle hook on the ASG. To add it to an existing ASG that has none yet without replacing the ASG, set `separate_lifecycle_hook = true`. See the [v7.x to v8.0 upgrade guide](./docs/upgrade/v7.x-to-v8.0.md).
 
 ## 💰 Spot Instances for Cost Optimization
 

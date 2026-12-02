@@ -1,0 +1,3 @@
+# Workerpool with Autoscaler and a separate lifecycle hook
+
+This example demonstrates how to deploy a worker pool with an autoscaler Lambda function and `separate_lifecycle_hook = true`, which attaches the drain lifecycle hook as a separate `aws_autoscaling_lifecycle_hook` resource instead of an initial lifecycle hook on the ASG. Use it when upgrading from v7.x with the autoscaler enabled and without `instance_refresh`, so the existing ASG isn't replaced.

@@ -66,15 +66,10 @@ module "asg" {
   instance_refresh         = var.instance_refresh
   instance_market_options  = var.instance_market_options
 
-  initial_lifecycle_hooks = local.lifecycle_manager_enabled ? [
-    {
-      name                    = "DrainWorkerLifecycleHook"
-      default_result          = "CONTINUE"
-      heartbeat_timeout       = var.lifecycle_hook_timeout
-      lifecycle_transition    = "autoscaling:EC2_INSTANCE_TERMINATING"
-      notification_target_arn = module.lifecycle_manager[0].sqs_arn
-      role_arn                = var.create_iam_role ? aws_iam_role.this[0].arn : data.aws_iam_role.custom[0].arn
-    }
+  # Adding or removing an initial lifecycle hook replaces the ASG, so the hook
+  # is created here only when var.separate_lifecycle_hook is false.
+  initial_lifecycle_hooks = local.lifecycle_manager_enabled && !var.separate_lifecycle_hook ? [
+    local.drain_worker_lifecycle_hook
   ] : []
 
   block_device_mappings = [
@@ -139,4 +134,19 @@ module "asg" {
       "WorkerPoolID" : var.worker_pool_id
     }
   )
+}
+
+# Same hook as above, attached to the existing ASG without replacing it.
+resource "aws_autoscaling_lifecycle_hook" "drain_worker" {
+  count = local.lifecycle_manager_enabled && var.separate_lifecycle_hook ? 1 : 0
+
+  region                 = local.region
+  autoscaling_group_name = module.asg.autoscaling_group_name
+
+  name                    = local.drain_worker_lifecycle_hook.name
+  default_result          = local.drain_worker_lifecycle_hook.default_result
+  heartbeat_timeout       = local.drain_worker_lifecycle_hook.heartbeat_timeout
+  lifecycle_transition    = local.drain_worker_lifecycle_hook.lifecycle_transition
+  notification_target_arn = local.drain_worker_lifecycle_hook.notification_target_arn
+  role_arn                = local.drain_worker_lifecycle_hook.role_arn
 }
