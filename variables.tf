@@ -160,7 +160,8 @@ variable "binaries_download_base_url" {
   type        = string
   description = <<EOF
   Base URL (scheme + host, no trailing slash, no path) used to download the launcher binary
-  via user_data.
+  via user_data. Workers read `<base URL>/launcher-manifest.json` to pick the launcher build,
+  and fall back to the canonical file names when the manifest is missing or invalid.
 
   Defaults to `https://downloads.<var.domain_name>` when unset, preserving backward
   compatibility for existing callers.
