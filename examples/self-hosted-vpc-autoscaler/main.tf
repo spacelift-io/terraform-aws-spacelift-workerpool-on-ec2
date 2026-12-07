@@ -1,11 +1,31 @@
 terraform {
   required_providers {
+    # HashiCorp's release signing keys were reported stolen on 2026-12-05. Take only releases from before the keys could have been exposed.
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.0.0"
+      version = "6.74.0"
     }
 
-    random = { source = "hashicorp/random" }
+    random = {
+      source  = "hashicorp/random"
+      version = "3.9.1"
+    }
+
+    # The worker pool module uses these providers. Pin them for the same reason as aws.
+    external = {
+      source  = "hashicorp/external"
+      version = "2.4.2"
+    }
+
+    http = {
+      source  = "hashicorp/http"
+      version = "3.6.3"
+    }
+
+    null = {
+      source  = "hashicorp/null"
+      version = "3.3.2"
+    }
   }
 }
 
