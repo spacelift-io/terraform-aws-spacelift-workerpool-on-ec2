@@ -11,6 +11,26 @@ disable_cloudwatch_agent () {(
   %{ endif ~}
 )}
 
+configure_log_group_names () {(
+  # Keeps the function body valid when the block below is not rendered
+  :
+  %{ if log_group_name_prefix != "" && !disable_cloudwatch_agent ~}
+  cwa_config="/opt/aws/amazon-cloudwatch-agent/bin/config.json"
+  if [[ -f "$cwa_config" ]] && command -v jq > /dev/null; then
+    echo "Prefixing the CloudWatch Agent log group names with '${log_group_name_prefix}'" >> /var/log/spacelift/info.log
+    if jq --arg prefix '${log_group_name_prefix}' '(.logs.logs_collected.files.collect_list[]?.log_group_name) |= (if startswith($prefix) then . else $prefix + . end)' "$cwa_config" > /tmp/cwa-config.json 2>>/var/log/spacelift/error.log &&
+      sudo install -m 0644 /tmp/cwa-config.json "$cwa_config" 2>>/var/log/spacelift/error.log &&
+      sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c "file:$cwa_config" 1>>/var/log/spacelift/info.log 2>>/var/log/spacelift/error.log; then
+      echo "CloudWatch Agent reloaded with the prefixed log group names" >> /var/log/spacelift/info.log
+    else
+      echo "Could not rewrite the CloudWatch Agent log group names, the default names stay in use" >> /var/log/spacelift/error.log
+    fi
+  else
+    echo "CloudWatch Agent configuration or jq not found, the default log group names stay in use" >> /var/log/spacelift/error.log
+  fi
+  %{ endif ~}
+)}
+
 configure_permissions () {(
   set -e
   if [[ "${run_launcher_as_spacelift_user}" == "false" ]]; then
@@ -291,6 +311,7 @@ manage_ssm_by_region () {
 }
 
 disable_cloudwatch_agent
+configure_log_group_names
 load_custom_ca_certs
 
 if ! run_pre_launch_user_data; then

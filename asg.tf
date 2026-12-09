@@ -30,6 +30,7 @@ locals {
     region                         = local.region
     power_off_on_error             = var.selfhosted_configuration.power_off_on_error == null ? true : var.selfhosted_configuration.power_off_on_error
     disable_cloudwatch_agent       = var.disable_cloudwatch_agent
+    log_group_name_prefix          = var.log_group_name_prefix
     ca_certificates                = local.effective_ca_certificates
     s3_bucket_name                 = var.selfhosted_configuration.s3_bucket_name == null ? "" : var.selfhosted_configuration.s3_bucket_name
     s3_object_key                  = var.selfhosted_configuration.s3_object_key == null ? "" : var.selfhosted_configuration.s3_object_key
@@ -47,6 +48,7 @@ locals {
     poweroff_delay             = var.poweroff_delay
     region                     = local.region
     disable_cloudwatch_agent   = var.disable_cloudwatch_agent
+    log_group_name_prefix      = var.log_group_name_prefix
   })
 }
 
