@@ -445,6 +445,25 @@ When `disable_cloudwatch_agent` is set to `true`:
 
 For backward compatibility, the CloudWatch Agent remains **enabled by default** (`disable_cloudwatch_agent = false`). Existing deployments will continue to work as before unless you explicitly set this variable to `true`.
 
+### Log group names
+
+The worker AMI hardcodes the names of its CloudWatch Log Groups (`spacelift-info.log` and `spacelift-errors.log`), so worker pools in the same AWS account and region share them. Only one of them can manage the groups (`manage_log_groups = true`, the default); the others set `manage_log_groups = false`.
+
+To give each pool its own groups instead, set `log_group_name_prefix`:
+
+```hcl
+module "spacelift_workerpool" {
+  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.6.0"
+
+  # ... other configuration ...
+
+  # Creates my-pool/spacelift-info.log and my-pool/spacelift-errors.log
+  log_group_name_prefix = "my-pool/"
+}
+```
+
+At boot, the instance prefixes the log group names in the CloudWatch Agent configuration of the AMI and reloads the agent. This needs the agent to be enabled (`disable_cloudwatch_agent = false`) and an AMI that ships the configuration at `/opt/aws/amazon-cloudwatch-agent/bin/config.json`, as the default one does. The agent can create the unprefixed groups before the rewrite happens; the module does not manage those.
+
 ## Default AMI
 
 The default AMI used by this module comes from the [spacelift-worker-image](https://github.com/spacelift-io/spacelift-worker-image) repository. You can find the full list of AMIs on the [releases](https://github.com/spacelift-io/spacelift-worker-image/releases) page.

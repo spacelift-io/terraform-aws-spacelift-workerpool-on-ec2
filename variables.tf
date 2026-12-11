@@ -579,6 +579,28 @@ variable "disable_cloudwatch_agent" {
   default     = false
 }
 
+variable "log_group_name_prefix" {
+  description = <<EOF
+  Prefix for the names of the worker CloudWatch Log Groups (`spacelift-info.log`, `spacelift-errors.log` and the
+  CloudWatch Agent's own log group). The default AMI hardcodes these names, so worker pools in the same AWS account
+  and region share them unless each pool sets a different prefix.
+
+  At boot, the instance rewrites the log group names in the CloudWatch Agent configuration of the AMI
+  (`/opt/aws/amazon-cloudwatch-agent/bin/config.json`) and reloads the agent. It has no effect when
+  `disable_cloudwatch_agent` is `true`, and it needs an AMI that ships that configuration (the default one does).
+  The agent can create the unprefixed groups before the rewrite; the module does not manage those.
+
+  Use letters, digits and `_`, `-`, `/`, `.`, `#`, for example `my-pool/`.
+EOF
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_./#-]{0,200}$", var.log_group_name_prefix))
+    error_message = "log_group_name_prefix may only contain letters, digits and the characters _ - / . # and must be at most 200 characters long."
+  }
+}
+
 variable "manage_log_groups" {
   description = "Whether to manage the CloudWatch Log Group for the worker instances. If false, the log group must be managed by the caller."
   type        = bool
