@@ -40,7 +40,7 @@ provider "aws" {
 }
 
 module "spacelift_workerpool" {
-  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.0.0"
+  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.5.1"
 
   env_vars = {
     SPACELIFT_TOKEN = {
@@ -98,7 +98,7 @@ data "aws_subnets" "worker_pool" {
 }
 
 module "spacelift_workerpool" {
-  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.3.0"
+  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.5.1"
 
   region           = "us-east-1"
   worker_pool_id   = var.worker_pool_id
@@ -367,7 +367,7 @@ Configure spot instances using the `instance_market_options` variable:
 
 ```hcl
 module "spacelift_workerpool" {
-  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.0.0"
+  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.5.1"
 
   # ... other configuration ...
 
@@ -425,7 +425,7 @@ If you don't need detailed instance-level metrics, you can disable the CloudWatc
 
 ```hcl
 module "spacelift_workerpool" {
-  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.0.0"
+  source = "github.com/spacelift-io/terraform-aws-spacelift-workerpool-on-ec2?ref=v9.5.1"
 
   # ... other configuration ...
 
