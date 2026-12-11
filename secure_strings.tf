@@ -6,9 +6,6 @@ locals {
     if cfg.value != null
   }
 
-  # ARNs for IAM policy and user data come directly from var.secret_env_var_arns
-  env_vars_secret_arns = values(var.secret_env_var_arns)
-
   # The worker's AWS CLI doesn't inherit the pool region, so pass it explicitly when var.region is set.
   # Left out otherwise so the user data of existing pools stays byte-identical.
   secrets_cli_region = var.region != null ? " --region ${var.region}" : ""
@@ -41,14 +38,16 @@ locals {
   secure_env_vars = local.has_secure_env_vars ? "export SECRET_VALUE=$(aws secretsmanager get-secret-value --secret-id ${local.secret_name}${local.secrets_cli_region} --query SecretString --output text)\n${local.secure_env_vars_exports}" : ""
 }
 
-resource "validation_warning" "token_or_private_key_in_plaintext" {
-  condition = strcontains(var.configuration, "export SPACELIFT_TOKEN") || strcontains(var.configuration, "export SPACELIFT_POOL_PRIVATE_KEY")
-  summary   = "Detected sensitive environment variable in plaintext format"
-  details   = <<EOT
+# Emit a warning if there are secrets in var.configuration
+check "secrets_in_config" {
+  assert {
+    condition     = !strcontains(var.configuration, "export SPACELIFT_TOKEN") && !strcontains(var.configuration, "export SPACELIFT_POOL_PRIVATE_KEY")
+    error_message = <<EOT
 The 'configuration' parameter seems to contain the 'SPACELIFT_TOKEN' or 'SPACELIFT_POOL_PRIVATE_KEY' environment variables.
 These configuration values are injected in plaintext format into the user data script.
 It is highly recommended to use the 'env_vars' parameter to store sensitive information.
 EOT
+  }
 }
 
 resource "aws_secretsmanager_secret" "this" {
