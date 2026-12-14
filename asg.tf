@@ -50,6 +50,19 @@ locals {
   })
 }
 
+resource "terraform_data" "user_data" {
+  input = base64encode(local.user_data)
+
+  lifecycle {
+    precondition {
+      condition     = length(local.user_data) <= 16384
+      error_message = <<EOT
+EC2 limits user data to 16 KB and this configuration generates ${length(local.user_data)} bytes. The biggest contributors are usually 'ca_bundle' or 'selfhosted_configuration.ca_certificates', 'pre_launch_user_data' and 'configuration'. Move large CA bundles or scripts to S3 ('selfhosted_configuration.load_custom_certs') or into a custom AMI.
+EOT
+    }
+  }
+}
+
 module "asg" {
   source  = "terraform-aws-modules/autoscaling/aws"
   version = "~> 9.0"
@@ -121,12 +134,12 @@ module "asg" {
   update_default_version  = var.launch_template_update_default_version
 
   suspended_processes = var.autoscaling_configuration != null ? [
-    # Prevents the ASG from terminating instances for rebalancing between AZs, 
+    # Prevents the ASG from terminating instances for rebalancing between AZs,
     # which triggered right after termination of instances by lambda
     "AZRebalance"
   ] : []
 
-  user_data = base64encode(local.user_data)
+  user_data = terraform_data.user_data.output
 
   tag_specifications = var.tag_specifications
   tags = merge(var.additional_tags,
@@ -134,6 +147,7 @@ module "asg" {
       "WorkerPoolID" : var.worker_pool_id
     }
   )
+
 }
 
 # Same hook as above, attached to the existing ASG without replacing it.

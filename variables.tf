@@ -80,6 +80,15 @@ EOF
     ])
     error_message = "Every env_vars entry with 'sensitive = true' must also set 'value'."
   }
+
+  validation {
+    condition     = length(var.env_vars) > 0 || var.byo_secretsmanager != null || length(var.secret_env_var_arns) > 0 || var.configuration != ""
+    error_message = <<EOT
+      Either var.env_vars, var.byo_secretsmanager, or var.configuration must be set.
+
+      You must supply either 'env_vars', 'var.byo_secretsmanager' or 'configuration' to the module.
+    EOT
+  }
 }
 
 variable "secret_env_var_arns" {
@@ -153,6 +162,13 @@ variable "worker_comms_url" {
   validation {
     condition     = var.worker_comms_url == null || can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$", var.worker_comms_url))
     error_message = "worker_comms_url must be an HTTPS base URL containing only a scheme and host."
+  }
+
+  validation {
+    condition     = var.worker_comms_protocol != "poll" || var.worker_comms_url != null
+    error_message = <<EOT
+'worker_comms_url' must be set when 'worker_comms_protocol' is "poll". Use https://app.spacelift.io for EU SaaS, https://app.us.spacelift.io for US SaaS, or the base URL of your self-hosted or FedRAMP Spacelift server. To temporarily remain on MQTT, set 'worker_comms_protocol' to "mqtt".
+EOT
   }
 }
 
@@ -327,31 +343,51 @@ variable "enable_monitoring" {
   default     = true
 }
 
+locals {
+  byo_ssm_creds_supplied = alltrue([
+    local.byo_ssm,
+    can(var.spacelift_api_credentials.api_key_endpoint),
+    can(var.spacelift_api_credentials.api_key_id),
+  ])
+
+  generated_ssm_creds_supplied = alltrue([
+    !local.byo_ssm,
+    can(var.spacelift_api_credentials.api_key_endpoint),
+    can(var.spacelift_api_credentials.api_key_id),
+    can(var.spacelift_api_credentials.api_key_secret),
+  ])
+}
+
 variable "instance_refresh" {
   description = "If this block is configured, start an Instance Refresh when this Auto Scaling Group is updated based on instance refresh configration."
   type        = any
   default     = null
+
+  validation {
+    condition     = (var.instance_refresh == null && var.autoscaling_configuration == null) || local.generated_ssm_creds_supplied || local.byo_ssm_creds_supplied
+    error_message = "The instance refresh functionality requires api credentials to be passed in the 'spacelift_api_credentials' variable or var.byo_ssm provided."
+  }
 }
 
 variable "instance_market_options" {
   description = <<EOF
-  The market (purchasing) option for the instance. Configuration block for setting 
+  The market (purchasing) option for the instance. Configuration block for setting
   up an instance on Spot vs On-Demand markets in the launch template.
 
   Configuration:
   - market_type: (Required) Type of market for the instance. Valid values: "spot"
   - spot_options: (Optional) Block to configure the Spot request
-    - max_price: (Optional) The maximum hourly price you're willing to pay for the instance. 
-      If not specified, you will pay the current Spot price (recommended). AWS does not 
-      recommend using this parameter as it can lead to increased interruptions. 
+    - max_price: (Optional) The maximum hourly price you're willing to pay for the instance.
+      If not specified, you will pay the current Spot price (recommended). AWS does not
+      recommend using this parameter as it can lead to increased interruptions.
       The price will never exceed the On-Demand price. Format: "0.05" (string)
-    - spot_instance_type: (Optional) The Spot instance request type. For Auto Scaling Groups, 
-      use "one-time" as ASG handles requesting new instances. Valid values: 
+    - spot_instance_type: (Optional) The Spot instance request type. For Auto Scaling Groups,
+      use "one-time" as ASG handles requesting new instances. Valid values:
       "one-time" (recommended for ASG) or "persistent"
-    - instance_interruption_behavior: (Optional) Indicates Spot instance behavior when 
-      interrupted. Valid values: "terminate" (default), "stop", or "hibernate". 
+    - instance_interruption_behavior: (Optional) Indicates Spot instance behavior when
+      interrupted. Valid values: "terminate" (default), "stop", or "hibernate".
       For persistent requests, "stop" and "hibernate" are valid.
-    - block_duration_minutes: (Optional, Deprecated) The required duration for Spot block 
+    - block_duration_minutes: (Optional, Deprecated) The required duration for Spot block
       instances in minutes. Note: Spot blocks are deprecated by AWS.
 
   Example configuration for spot instances:
@@ -363,14 +399,14 @@ variable "instance_market_options" {
       # max_price omitted to use current Spot price (recommended)
     }
   }
-  
-  ⚠️ WARNING: Spot instances are NOT recommended for critical workloads as they can be 
+
+  ⚠️ WARNING: Spot instances are NOT recommended for critical workloads as they can be
   interrupted with only 2 minutes notice, potentially causing:
   - Incomplete or corrupted Terraform state
   - Failed deployments leaving infrastructure in inconsistent state
   - Loss of work-in-progress for long-running operations
   Use only for non-critical development, testing, or ephemeral workloads.
-  
+
   Note: Auto Scaling Groups only support 'one-time' Spot instance requests with no duration.
   EOF
   type        = any
@@ -436,6 +472,11 @@ variable "autoscaling_configuration" {
   validation {
     condition     = var.autoscaling_configuration == null || try(contains(["stable", "latest"], var.autoscaling_configuration.version) || startswith(var.autoscaling_configuration.version, "v"), false)
     error_message = "version must be a release tag starting with \"v\" (e.g. \"v3.0.0\"), \"stable\", or \"latest\"."
+  }
+
+  validation {
+    condition     = var.autoscaling_configuration == null || local.generated_ssm_creds_supplied || local.byo_ssm_creds_supplied
+    error_message = "The autoscaler requires api credentials to be passed in the 'spacelift_api_credentials' variable or var.byo_ssm provided."
   }
 }
 
