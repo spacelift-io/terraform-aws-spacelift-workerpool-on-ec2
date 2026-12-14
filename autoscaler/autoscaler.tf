@@ -62,49 +62,30 @@ locals {
   use_s3_package            = var.autoscaling_configuration.s3_package != null
   resolve_latest            = var.autoscaling_configuration.version == "latest"
   stable_autoscaler_version = "v3.0.0"
-  autoscaler_version        = var.autoscaling_configuration.version == "stable" ? local.stable_autoscaler_version : (!local.use_s3_package && local.resolve_latest ? jsondecode(data.http.latest_release[0].response_body).tag_name : var.autoscaling_configuration.version)
+  autoscaler_version        = var.autoscaling_configuration.version == "stable" ? local.stable_autoscaler_version : (!local.use_s3_package && local.resolve_latest ? trimspace(data.http.latest_release[0].response_body) : var.autoscaling_configuration.version)
 }
 
-# When version = "latest", resolve to a concrete release tag via the GitHub API.
-# Returns a deterministic tag for a given release state — no drift.
-# A new plan after a release is published picks up the new tag automatically.
+# Resolve the tag at plan time so a new release produces a version change.
 data "http" "latest_release" {
-  count = !local.use_s3_package && local.resolve_latest ? 1 : 0
-  url   = "https://api.github.com/repos/spacelift-io/ec2-workerpool-autoscaler/releases/latest"
+  count              = !local.use_s3_package && local.resolve_latest ? 1 : 0
+  url                = "https://github.com/spacelift-io/ec2-workerpool-autoscaler/releases/latest/download/latest.txt"
+  request_timeout_ms = 10000
 
-  request_headers = merge(
-    { Accept = "application/vnd.github+json" },
-    local.github_auth_header,
-  )
+  retry {
+    attempts = 2
+  }
 
   lifecycle {
     postcondition {
       condition     = self.status_code == 200
-      error_message = "Failed to fetch latest release (HTTP ${self.status_code}). If rate-limited, set GITHUB_TOKEN in the environment or pin a specific version."
+      error_message = "Could not download latest.txt from the latest autoscaler release (HTTP ${self.status_code}). Use \"stable\" or an explicit release tag."
+    }
+
+    postcondition {
+      condition     = self.status_code != 200 || can(regex("^v[0-9]+[.][0-9]+[.][0-9]+$", trimspace(self.response_body)))
+      error_message = "The autoscaler latest.txt asset must contain a stable release tag such as v3.0.0. Use \"stable\" or an explicit release tag."
     }
   }
-}
-
-# Read GITHUB_TOKEN from the environment to authenticate GitHub API requests.
-# This env var was used by the previous download.sh script; keeping it avoids
-# breaking existing setups. Optional — unauthenticated requests work but have
-# lower rate limits.
-data "external" "github_auth_header" {
-  count = !local.use_s3_package && local.resolve_latest ? 1 : 0
-  program = [
-    "sh", "-c",
-    <<-EOT
-      if [ -n "$GITHUB_TOKEN" ]; then
-        printf '{"Authorization":"Bearer %s"}' "$GITHUB_TOKEN"
-      else
-        printf '{}'
-      fi
-    EOT
-  ]
-}
-
-locals {
-  github_auth_header = !local.use_s3_package && local.resolve_latest ? data.external.github_auth_header[0].result : {}
 }
 
 resource "null_resource" "download" {

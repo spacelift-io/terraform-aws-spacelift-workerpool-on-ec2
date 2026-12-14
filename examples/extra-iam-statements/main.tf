@@ -12,11 +12,6 @@ terraform {
     }
 
     # The worker pool module uses these providers. Pin them for the same reason as aws.
-    external = {
-      source  = "hashicorp/external"
-      version = "2.4.2"
-    }
-
     http = {
       source  = "hashicorp/http"
       version = "3.6.3"
