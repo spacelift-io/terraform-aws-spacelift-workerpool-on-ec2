@@ -402,7 +402,7 @@ variable "ca_bundle" {
 variable "autoscaling_configuration" {
   description = <<EOF
   Configuration for the autoscaler Lambda function. If null, the autoscaler will not be deployed. Configuration options are:
-  - version: (optional) Version of the autoscaler to deploy (e.g. "v3.0.0"). Defaults to "stable", which is pinned by this module. Set to "latest" to auto-resolve the newest release via the GitHub API. Set GITHUB_TOKEN in the environment to avoid rate limits.
+  - version: (optional) Version of the autoscaler to deploy (e.g. "v3.0.0"). Defaults to "stable", which is pinned by this module. Set to "latest" to read the tag from the latest public release's latest.txt asset. The lookup requires no GitHub credentials.
   - architecture: (optional) Instruction set architecture of the autoscaler to use. Can be amd64 or arm64.
   - schedule_expression: (optional) Autoscaler scheduling expression. Default: rate(1 minute).
   - max_create: (optional) The maximum number of instances the utility is allowed to create in a single run.
